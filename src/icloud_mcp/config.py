@@ -110,6 +110,9 @@ class Config:
     EMAIL_MAX_ATTACHMENT_BYTES: int = int(
         os.getenv("EMAIL_MAX_ATTACHMENT_BYTES", str(20 * 1024 * 1024))
     )
+    # When false, email_delete can only move messages to Trash: permanent=true is
+    # refused, and so is deleting a message that is already in Trash (which expunges it).
+    ALLOW_PERMANENT_DELETE: bool = bool(_env_bool("EMAIL_ALLOW_PERMANENT_DELETE", True))
 
     # Calendar defaults
     # Subscribed (webcal/ICS) calendars. iCloud does not expose which calendars are

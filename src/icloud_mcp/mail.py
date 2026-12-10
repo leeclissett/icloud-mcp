@@ -531,6 +531,11 @@ def move_message(message_id: str, from_folder: str, to_folder: str) -> dict[str,
 
 
 def delete_message(message_id: str, folder: str = "INBOX", permanent: bool = False) -> dict[str, str]:
+    if permanent and not config.ALLOW_PERMANENT_DELETE:
+        raise PermissionError(
+            "Permanent deletion is disabled on this server (EMAIL_ALLOW_PERMANENT_DELETE=false). "
+            "Call email_delete without permanent to move the message to Trash."
+        )
     username, password = require_auth()
     client = get_imap_client(username, password)
     try:
@@ -547,6 +552,11 @@ def delete_message(message_id: str, folder: str = "INBOX", permanent: bool = Fal
                 "or move the message with email_move."
             )
         if folder.lower() == trash.lower():
+            if not config.ALLOW_PERMANENT_DELETE:
+                raise PermissionError(
+                    f"Message {message_id} is already in {trash}; deleting it there is permanent, and "
+                    "permanent deletion is disabled on this server (EMAIL_ALLOW_PERMANENT_DELETE=false)."
+                )
             permanently_delete(client, [uid])
             return {"status": "success", "message": f"Message {message_id} permanently deleted from {trash}"}
         move_messages(client, [uid], trash)

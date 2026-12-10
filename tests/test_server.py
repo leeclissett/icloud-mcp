@@ -185,6 +185,26 @@ def test_delete_moves_to_trash(fake_imap):
     assert "Deleted Messages" in result["message"]
 
 
+def test_permanent_delete_refused_when_disabled(fake_imap, monkeypatch):
+    monkeypatch.setattr(config, "ALLOW_PERMANENT_DELETE", False)
+    result = _call("email_delete", message_id="1", permanent=True)
+    assert result.is_error and "EMAIL_ALLOW_PERMANENT_DELETE" in result.content[0].text
+    assert fake_imap.deleted == [] and fake_imap.moved == []
+
+
+def test_delete_inside_trash_refused_when_disabled(fake_imap, monkeypatch):
+    monkeypatch.setattr(config, "ALLOW_PERMANENT_DELETE", False)
+    result = _call("email_delete", message_id="1", folder="Deleted Messages")
+    assert result.is_error and "already in" in result.content[0].text
+    assert fake_imap.deleted == [] and fake_imap.moved == []
+
+
+def test_delete_to_trash_still_works_when_permanent_disabled(fake_imap, monkeypatch):
+    monkeypatch.setattr(config, "ALLOW_PERMANENT_DELETE", False)
+    _call("email_delete", message_id="1")
+    assert fake_imap.moved == [([1], "Deleted Messages")]
+
+
 def test_mark_unread(fake_imap):
     _call("email_mark_unread", message_id="1")
     assert fake_imap.flags_set == [("remove", [1], ["\\Seen"])]
